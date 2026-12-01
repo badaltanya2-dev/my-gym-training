@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171717">
+<title>My Gym - Training Diary</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#f5f5f5;font-family:Arial,sans-serif;padding:18px}
+header{text-align:center;padding:20px 0}
+header h1{color:#d6a5ff;margin:0;font-size:27px}
+header p{color:#aaa;font-size:13px}
+button,input{font:inherit}
+.days{display:flex;gap:7px;overflow-x:auto;margin:20px 0}
+.days button{background:#292929;color:white;border:0;border-radius:10px;padding:12px;min-width:65px}
+.days button.active{background:#b879ed;color:#171717;font-weight:bold}
+h2{font-size:20px}
+.card{background:#222;border:1px solid #383838;border-radius:14px;padding:15px;margin:12px 0}
+.card h3{margin:0 0 12px;color:#d6a5ff}
+input{background:#333;color:white;border:1px solid #555;border-radius:8px;padding:10px;width:100%;min-width:0}
+.set{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:8px 0}
+button.action{background:#b879ed;color:#171717;border:0;border-radius:9px;padding:11px 15px;font-weight:bold}
+button.secondary{background:#383838;color:white;border:0;border-radius:9px;padding:10px}
+button.delete{background:#542c36;color:#ffb6c4;border:0;border-radius:8px;padding:8px}
+.add{display:flex;gap:8px;margin:18px 0}
+.add input{flex:1}
+small{color:#aaa}
+.history{margin-top:30px}
+.record{padding:10px 0;border-bottom:1px solid #444;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>MY GYM</h1>
+<p>TRAINING DIARY · TU PROGRESO, TU FUERZA</p>
+</header>
+
+<div class="days" id="days"></div>
+<h2 id="dayTitle"></h2>
+<p><small id="today"></small></p>
+<div id="exercises"></div>
+
+<div class="add">
+<input id="newExercise" placeholder="Añadir ejercicio...">
+<button class="action" onclick="addExercise()">+</button>
+</div>
+
+<section class="history">
+<h2>📈 Historial de entrenamientos</h2>
+<div id="history"></div>
+</section>
+
+<script>
+const days=[
+"Cuádriceps + glúteos",
+"Espalda + bíceps",
+"Glúteos + femoral",
+"Hombros + tríceps",
+"Pierna completa"
+];
+
+let selected=0;
+let exercises=JSON.parse(localStorage.getItem("gymExercises"))||[
+["Sentadilla","Prensa","Hack squat","Extensión de cuádriceps","Hip thrust"],
+["Jalón al pecho","Remo máquina","Remo unilateral","Pullover","Curl bíceps"],
+["Hip thrust","Peso muerto rumano","Curl femoral","Patada de glúteo"],
+["Press hombros","Elevaciones laterales","Pájaros","Extensión tríceps"],
+["Prensa","Sentadilla","Extensión cuádriceps","Curl femoral","Abductores"]
+];
+
+let records=JSON.parse(localStorage.getItem("gymRecords"))||[];
+
+const today=new Date().toLocaleDateString("es-ES");
+document.getElementById("today").textContent="Fecha: "+today;
+
+function save(){
+localStorage.setItem("gymExercises",JSON.stringify(exercises));
+localStorage.setItem("gymRecords",JSON.stringify(records));
+}
+
+function render(){
+document.getElementById("days").innerHTML=days.map((d,i)=>
+`<button class="${i===selected?'active':''}" onclick="selectDay(${i})">D${i+1}</button>`
+).join("");
+
+document.getElementById("dayTitle").textContent=days[selected];
+
+document.getElementById("exercises").innerHTML=exercises[selected].map((e,i)=>{
+let last=records.filter(r=>r.day===selected&&r.exercise===e).slice(-1)[0];
+return `<div class="card">
+<h3>${e}</h3>
+${last?`<small>Último registro: ${last.weight} kg × ${last.reps} reps (${last.date})</small>`:'<small>Sin registros todavía</small>'}
+<div class="set">
+<input type="number" id="w${i}" placeholder="Peso (kg)" step="0.5">
+<input type="number" id="r${i}" placeholder="Repeticiones">
+<button class="action" onclick="logSet(${i})">Guardar</button>
+</div>
+<button class="delete" onclick="removeExercise(${i})">Eliminar ejercicio</button>
+</div>`;
+}).join("");
+renderHistory();
+}
+
+function selectDay(i){
+selected=i;
+render();
+}
+
+function addExercise(){
+let input=document.getElementById("newExercise");
+let name=input.value.trim();
+if(!name)return;
+exercises[selected].push(name);
+input.value="";
+save();
+render();
+}
+
+function removeExercise(i){
+if(!confirm("¿Eliminar este ejercicio?"))return;
+exercises[selected].splice(i,1);
+save();
+render();
+}
+
+function logSet(i){
+let weight=Number(document.getElementById("w"+i).value);
+let reps=Number(document.getElementById("r"+i).value);
+if(weight<0||!reps||reps<1){
+alert("Introduce el peso y las repeticiones.");
+return;
+}
+records.push({
+day:selected,
+exercise:exercises[selected][i],
+weight,reps,
+date:new Date().toLocaleDateString("es-ES"),
+timestamp:Date.now()
+});
+save();
+render();
+}
+
+function renderHistory(){
+let list=[...records].reverse().slice(0,30);
+document.getElementById("history").innerHTML=list.length?
+list.map(r=>`<div class="record">
+<b>${r.exercise}</b><br>
+${days[r.day]} · ${r.weight} kg × ${r.reps} repeticiones
+<br><small>${r.date}</small>
+</div>`).join("")
+:"<small>Tus entrenamientos aparecerán aquí cuando registres el primero.</small>";
+}
+
+render();
+</script>
+</body>
+</html>

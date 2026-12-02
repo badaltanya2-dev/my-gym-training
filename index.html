@@ -34,6 +34,9 @@ h1 span{color:var(--purple)}
 h2{font-size:18px;margin:0}
 .sectionhead small{color:var(--muted)}
 .exercise{background:linear-gradient(145deg,#1d1a26,#17151e);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin:11px 0;box-shadow:0 8px 24px #0002}
+ .exercise.dragging{opacity:.42;transform:scale(.985)}
+.exercise.drag-over{border-color:var(--purple);box-shadow:0 0 0 2px #c58aff33}
+.drag-handle{touch-action:none;cursor:grab!important;font-size:16px!important;padding:5px 9px!important;color:var(--purple)!important}
 .exercise-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .exercise h3{margin:0;font-size:16px;letter-spacing:.1px}
 .last{display:block;color:var(--muted);font-size:11px;margin-top:4px}
@@ -138,7 +141,7 @@ function render(){
   const last=records.filter(r=>r.exerciseId===e.id||(!r.exerciseId&&r.exercise===e.name&&r.day===selected)).sort((a,b)=>b.timestamp-a.timestamp)[0];
   return `<article class="exercise" data-id="${e.id}">
    <div class="exercise-top"><div><h3>${esc(e.name)}</h3><small class="last">${last?`Último: ${last.weight} kg × ${last.reps} · ${esc(last.date)}`:"Todavía sin registros"}</small></div>
-   <div class="tools"><button onclick="moveOrder(${i},-1)" ${i===0?"disabled":""} title="Subir">↑</button><button onclick="moveOrder(${i},1)" ${i===exercises[selected].length-1?"disabled":""} title="Bajar">↓</button><button onclick="openMove('${e.id}')">⇄ Día</button><button onclick="openRename('${e.id}')">✎</button></div></div>
+   <div class="tools"><button class="drag-handle" onpointerdown="beginDrag(event,'${e.id}')" aria-label="Arrastrar ejercicio" title="Mantén y arrastra">☰</button><button onclick="moveOrder(${i},-1)" ${i===0?"disabled":""} title="Subir">↑</button><button onclick="moveOrder(${i},1)" ${i===exercises[selected].length-1?"disabled":""} title="Bajar">↓</button><button onclick="openMove('${e.id}')">⇄ Día</button><button onclick="openRename('${e.id}')">✎</button></div></div>
    <div class="set-head"><span>Serie</span><span>Peso (kg)</span><span>Reps</span><span></span></div>
    <div id="sets-${e.id}">${[1,2,3,4].map(n=>setRow(e.id,n)).join("")}</div>
    <div class="exercise-actions"><button class="secondary" onclick="addSet('${e.id}')">＋ Añadir serie</button><button class="primary" onclick="saveSets('${e.id}')">Guardar entrenamiento</button><button class="danger" onclick="deleteExercise('${e.id}')">Eliminar</button></div>
@@ -166,7 +169,48 @@ function resetTimer(){clearInterval(timerInterval);timerInterval=null;timerLeft=
 function updateTimer(){$("timerDisplay").textContent=String(Math.floor(timerLeft/60)).padStart(2,"0")+":"+String(timerLeft%60).padStart(2,"0");}
 function exportBackup(){let payload={version:2,createdAt:new Date().toISOString(),exercises,records};let blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-gym-copia-seguridad.json";a.click();URL.revokeObjectURL(url);toast("Copia de seguridad preparada.");}
 function importBackup(event){let file=event.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let p=JSON.parse(reader.result);if(!Array.isArray(p.exercises)||!Array.isArray(p.records))throw Error();if(!confirm("La copia sustituirá los datos actuales de esta app. ¿Continuar?"))return;exercises=p.exercises;records=p.records;save();render();toast("Copia restaurada.");}catch(e){alert("El archivo no parece una copia válida de MY GYM.");}finally{event.target.value="";}};reader.readAsText(file);}
-$("newExercise").addEventListener("keydown",e=>{if(e.key==="Enter")addExercise();});
+let dragState=null;
+function beginDrag(event,id){
+ if(event.pointerType==="mouse"&&event.button!==0)return;
+ event.preventDefault();
+ const card=event.currentTarget.closest(".exercise");
+ if(!card)return;
+ dragState={id,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,started:false};
+}
+document.addEventListener("pointermove",event=>{
+ if(!dragState||event.pointerId!==dragState.pointerId)return;
+ const dx=event.clientX-dragState.startX,dy=event.clientY-dragState.startY;
+ if(!dragState.started&&Math.hypot(dx,dy)<7)return;
+ dragState.started=true;
+ const dragged=document.querySelector('.exercise[data-id="'+dragState.id+'"]');
+ if(!dragged)return;
+ dragged.classList.add("dragging");
+ const target=document.elementFromPoint(event.clientX,event.clientY)?.closest(".exercise");
+ document.querySelectorAll(".exercise.drag-over").forEach(el=>el.classList.remove("drag-over"));
+ if(!target||target===dragged)return;
+ target.classList.add("drag-over");
+ const rect=target.getBoundingClientRect();
+ const parent=target.parentNode;
+ if(event.clientY<rect.top+rect.height/2)parent.insertBefore(dragged,target);
+ else parent.insertBefore(dragged,target.nextSibling);
+});
+function finishDrag(event){
+ if(!dragState||event.pointerId!==dragState.pointerId)return;
+ const didMove=dragState.started;
+ document.querySelectorAll(".exercise").forEach(el=>el.classList.remove("dragging","drag-over"));
+ if(didMove){
+  const ids=[...$("exercises").querySelectorAll(".exercise")].map(el=>el.dataset.id);
+  const byId=new Map(exercises[selected].map(item=>[item.id,item]));
+  exercises[selected]=ids.map(id=>byId.get(id)).filter(Boolean);
+  save();
+  toast("Orden de ejercicios actualizado.");
+ }
+ dragState=null;
+ if(didMove)render();
+}
+document.addEventListener("pointerup",finishDrag);
+document.addEventListener("pointercancel",finishDrag);
+ $("newExercise").addEventListener("keydown",e=>{if(e.key==="Enter")addExercise();});
 render();
 </script>
 </body>

@@ -134,10 +134,7 @@ margin-top:6px;
 <button onclick="showGymSection('cuerpo',this)">📏 Mi cuerpo</button>
 <button onclick="showGymSection('perfil',this)">👤 Perfil</button>
 </nav>
-<div id="gym-rutinas" class="gym-section" hidden>
- <div class="datebar"><span id="today"></span><span>MI ENTRENAMIENTO</span></div>
-<nav class="days" id="days"></nav>
- <div id="gym-inicio" class="gym-section">
+<div id="gym-inicio" class="gym-section">
 <h3>🏋️ Tu entrenamiento</h3>
 <p>Bienvenida a MY GYM</p>
 <div class="gym-stat">
@@ -147,31 +144,55 @@ margin-top:6px;
 <div>Registros<strong id="dashRecords">0</strong></div>
 </div>
 </div>
-<div id="gym-rutinas" class="gym-section">
-<h3>📋 Mis rutinas</h3>
-<p class="gym-muted">Selecciona tus días y organiza tus ejercicios.</p>
-</div>
+
 <div id="gym-progreso" class="gym-section" hidden>
 <h3>📈 Mi progreso</h3>
 <div id="gymProgressContent"></div>
 </div>
+
 <div id="gym-cuerpo" class="gym-section" hidden>
 <h3>📏 Mi cuerpo</h3>
 <div id="gymBodyContent"></div>
 </div>
+
 <div id="gym-perfil" class="gym-section" hidden>
 <h3>👤 Mi perfil</h3>
 <div id="gymProfileContent"></div>
 </div>
+
+<div id="gym-rutinas" class="gym-section" hidden>
+<div class="datebar"><span id="today"></span><span>MI ENTRENAMIENTO</span></div>
+<nav class="days" id="days"></nav>
+
 <div class="summary">
- <div class="stat"><strong id="exerciseCount">0</strong><span>Ejercicios del día</span></div>
- <div class="stat"><strong id="setCount">0</strong><span>Series registradas hoy</span></div>
+<div class="stat"><strong id="exerciseCount">0</strong><span>Ejercicios del día</span></div>
+<div class="stat"><strong id="setCount">0</strong><span>Series registradas hoy</span></div>
 </div>
-<div class="sectionhead"><div><h2 id="dayTitle"></h2><small>Registra cada serie y controla tu progreso</small></div></div>
+
+<div class="sectionhead">
+<div><h2 id="dayTitle"></h2><small>Registra cada serie y controla tu progreso</small></div>
+</div>
+
 <div id="exercises"></div>
-<div class="addbar"><input id="newExercise" placeholder="Añadir ejercicio..." maxlength="70"><button class="primary" onclick="addExercise()">＋ Añadir</button></div>
-<div class="timer-panel"><div><small>TEMPORIZADOR DE DESCANSO</small><strong id="timerDisplay">01:30</strong></div><div style="display:flex;gap:7px"><button class="secondary" onclick="startTimer()">Iniciar</button><button class="secondary" onclick="resetTimer()">Reiniciar</button></div></div>
-<section class="history"><div class="sectionhead"><h2>📈 Historial reciente</h2><small>Últimos 40 registros</small></div><div id="history"></div></section>
+
+<div class="addbar">
+<input id="newExercise" placeholder="Añadir ejercicio..." maxlength="70">
+<button class="primary" onclick="addExercise()">＋ Añadir</button>
+</div>
+
+<div class="timer-panel">
+<div><small>TEMPORIZADOR DE DESCANSO</small><strong id="timerDisplay">01:30</strong></div>
+<div style="display:flex;gap:7px">
+<button class="secondary" onclick="startTimer()">Iniciar</button>
+<button class="secondary" onclick="resetTimer()">Reiniciar</button>
+</div>
+</div>
+
+<section class="history">
+<div class="sectionhead"><h2>📈 Historial reciente</h2><small>Últimos 40 registros</small></div>
+<div id="history"></div>
+</section>
+
 <footer>MY GYM · Tus datos se guardan en este dispositivo</footer>
 </div>
 </div>

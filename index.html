@@ -362,6 +362,7 @@ function renderGymProgress(){
   });
  });
 }
+ function renderGymBody(){
  let body=JSON.parse(localStorage.getItem("gymBody")||"[]");
  let last=body[body.length-1]||{};
  $("gymBodyContent").innerHTML=`

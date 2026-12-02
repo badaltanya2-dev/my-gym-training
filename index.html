@@ -320,16 +320,48 @@ function renderGymProgress(){
  $("gymProgressContent").innerHTML=`
  <h4>🏆 Tus mejores pesos</h4>
  ${names.map(name=>{
-  let best=Math.max(...records.filter(r=>r.exercise===name).map(r=>r.weight));
-  return `<div class="record"><b>${esc(name)}</b><strong>${best} kg</strong></div>`;
+  const data=records.filter(r=>r.exercise===name).sort((a,b)=>a.timestamp-b.timestamp);
+  const best=Math.max(...data.map(r=>Number(r.weight)||0));
+  return `
+  <div class="record">
+   <b>${esc(name)}</b>
+   <strong>${best} kg</strong>
+   <canvas id="chart-${names.indexOf(name)}" height="130"></canvas>
+  </div>`;
  }).join("")}
  <h4>📋 Historial de entrenamientos</h4>
  ${[...records].sort((a,b)=>b.timestamp-a.timestamp).map(r=>`
  <div class="record"><b>${esc(r.exercise)}</b>
  <small>${esc(r.date)} · ${r.weight} kg × ${r.reps} reps</small></div>
  `).join("")}`;
+ names.forEach((name,i)=>{
+  const data=records.filter(r=>r.exercise===name).sort((a,b)=>a.timestamp-b.timestamp);
+  const canvas=$("chart-"+i);
+  if(!canvas)return;
+  const ctx=canvas.getContext("2d");
+  const values=data.map(r=>Number(r.weight)||0);
+  const max=Math.max(...values,1);
+  const min=Math.min(...values,0);
+  const w=canvas.width=canvas.clientWidth*2;
+  const h=canvas.height=260;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="#b58aff";
+  ctx.lineWidth=5;
+  ctx.beginPath();
+  values.forEach((v,j)=>{
+   const x=20+j*(w-40)/Math.max(values.length-1,1);
+   const y=h-25-(v-min)/(max-min||1)*(h-55);
+   if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  values.forEach((v,j)=>{
+   const x=20+j*(w-40)/Math.max(values.length-1,1);
+   const y=h-25-(v-min)/(max-min||1)*(h-55);
+   ctx.fillStyle="#ffffff";
+   ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();
+  });
+ });
 }
-function renderGymBody(){
  let body=JSON.parse(localStorage.getItem("gymBody")||"[]");
  let last=body[body.length-1]||{};
  $("gymBodyContent").innerHTML=`

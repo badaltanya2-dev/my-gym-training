@@ -76,6 +76,50 @@ h2{font-size:18px;margin:0}
 footer{text-align:center;color:#716b7c;font-size:10px;margin:30px 0}
 @media(min-width:600px){.modal-backdrop{align-items:center}.app{padding:0 24px}.exercise{padding:18px}.summary{grid-template-columns:repeat(2,1fr)}}
 </style>
+<style>
+/* MY GYM - DISEÑO PROFESIONAL */
+:root{
+--accent:#b58aff;
+--panel:#202027;
+--muted:#9999a8;
+}
+body{font-family:Arial,sans-serif}
+button{cursor:pointer;transition:.2s}
+button:active{transform:scale(.97)}
+input,select{border-radius:10px}
+.gym-menu{
+display:flex;gap:8px;overflow-x:auto;
+padding:12px 0;margin:12px 0;
+}
+.gym-menu button{
+flex:1;min-width:75px;border:0;
+border-radius:12px;padding:12px 8px;
+background:var(--panel);color:white;
+font-size:12px;font-weight:bold;
+}
+.gym-menu button.active{
+background:var(--accent);color:#17131e;
+}
+.gym-section{
+background:var(--panel);border-radius:16px;
+padding:16px;margin:12px 0;
+}
+.gym-section h3{margin-top:0}
+.gym-stat{
+display:grid;grid-template-columns:1fr 1fr;
+gap:10px;
+}
+.gym-stat div{
+background:#292932;padding:15px;
+border-radius:12px;
+}
+.gym-stat strong{
+display:block;font-size:23px;color:var(--accent);
+margin-top:6px;
+}
+.gym-muted{color:var(--muted);font-size:13px}
+</style>
+ 
 </head>
 <body>
 <div class="app">
@@ -83,8 +127,42 @@ footer{text-align:center;color:#716b7c;font-size:10px;margin:30px 0}
  <div class="brand"><small>TRAINING DIARY · TU PROGRESO, TU FUERZA</small><h1>MY <span>GYM</span></h1></div>
  <div class="header-actions"><button class="iconbtn" onclick="exportBackup()" title="Copia de seguridad">⇩</button><button class="iconbtn" onclick="document.getElementById('importFile').click()" title="Restaurar copia">⇧</button><input id="importFile" type="file" accept="application/json" hidden onchange="importBackup(event)"></div>
 </header>
-<div class="datebar"><span id="today"></span><span>MI ENTRENAMIENTO</span></div>
+ <nav class="gym-menu" id="gymMenu">
+<button class="active" onclick="showGymSection('inicio',this)">⌂ Inicio</button>
+<button onclick="showGymSection('rutinas',this)">🏋️ Rutinas</button>
+<button onclick="showGymSection('progreso',this)">📈 Progreso</button>
+<button onclick="showGymSection('cuerpo',this)">📏 Mi cuerpo</button>
+<button onclick="showGymSection('perfil',this)">👤 Perfil</button>
+</nav>
+<div id="gym-rutinas" class="gym-section" hidden>
+ <div class="datebar"><span id="today"></span><span>MI ENTRENAMIENTO</span></div>
 <nav class="days" id="days"></nav>
+ <div id="gym-inicio" class="gym-section">
+<h3>🏋️ Tu entrenamiento</h3>
+<p>Bienvenida a MY GYM</p>
+<div class="gym-stat">
+<div>Ejercicios hoy<strong id="dashExercises">0</strong></div>
+<div>Series hoy<strong id="dashSets">0</strong></div>
+<div>Entrenamientos<strong id="dashWorkouts">0</strong></div>
+<div>Registros<strong id="dashRecords">0</strong></div>
+</div>
+</div>
+<div id="gym-rutinas" class="gym-section">
+<h3>📋 Mis rutinas</h3>
+<p class="gym-muted">Selecciona tus días y organiza tus ejercicios.</p>
+</div>
+<div id="gym-progreso" class="gym-section" hidden>
+<h3>📈 Mi progreso</h3>
+<div id="gymProgressContent"></div>
+</div>
+<div id="gym-cuerpo" class="gym-section" hidden>
+<h3>📏 Mi cuerpo</h3>
+<div id="gymBodyContent"></div>
+</div>
+<div id="gym-perfil" class="gym-section" hidden>
+<h3>👤 Mi perfil</h3>
+<div id="gymProfileContent"></div>
+</div>
 <div class="summary">
  <div class="stat"><strong id="exerciseCount">0</strong><span>Ejercicios del día</span></div>
  <div class="stat"><strong id="setCount">0</strong><span>Series registradas hoy</span></div>
@@ -95,6 +173,7 @@ footer{text-align:center;color:#716b7c;font-size:10px;margin:30px 0}
 <div class="timer-panel"><div><small>TEMPORIZADOR DE DESCANSO</small><strong id="timerDisplay">01:30</strong></div><div style="display:flex;gap:7px"><button class="secondary" onclick="startTimer()">Iniciar</button><button class="secondary" onclick="resetTimer()">Reiniciar</button></div></div>
 <section class="history"><div class="sectionhead"><h2>📈 Historial reciente</h2><small>Últimos 40 registros</small></div><div id="history"></div></section>
 <footer>MY GYM · Tus datos se guardan en este dispositivo</footer>
+</div>
 </div>
 <div class="modal-backdrop" id="moveModal" onclick="if(event.target===this)closeMove()"><div class="modal"><h3>Mover ejercicio</h3><label>Elegir día de destino</label><select id="moveDay"></select><div class="modal-actions"><button class="secondary" onclick="closeMove()">Cancelar</button><button class="primary" onclick="confirmMove()">Mover</button></div></div></div>
 <div class="modal-backdrop" id="renameModal" onclick="if(event.target===this)closeRename()"><div class="modal"><h3>Editar ejercicio</h3><label>Nombre del ejercicio</label><input id="renameInput" maxlength="70"><div class="modal-actions"><button class="secondary" onclick="closeRename()">Cancelar</button><button class="primary" onclick="confirmRename()">Guardar</button></div></div></div>
@@ -212,6 +291,111 @@ document.addEventListener("pointerup",finishDrag);
 document.addEventListener("pointercancel",finishDrag);
  $("newExercise").addEventListener("keydown",e=>{if(e.key==="Enter")addExercise();});
 render();
+updateGymDashboard();
+ function showGymSection(section,button){
+ document.querySelectorAll("#gym-inicio,#gym-rutinas,#gym-progreso,#gym-cuerpo,#gym-perfil").forEach(el=>{
+  el.hidden=el.id!=="gym-"+section;
+ });
+ document.querySelectorAll("#gymMenu button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ if(section==="inicio")updateGymDashboard();
+ if(section==="progreso")renderGymProgress();
+ if(section==="cuerpo")renderGymBody();
+ if(section==="perfil")renderGymProfile();
+}
+function updateGymDashboard(){
+ const today=dateNow();
+ $("dashExercises").textContent=exercises[selected].length;
+ $("dashSets").textContent=records.filter(r=>r.date===today).length;
+ $("dashWorkouts").textContent=new Set(records.map(r=>r.date)).size;
+ $("dashRecords").textContent=records.length;
+}
+
+function renderGymProgress(){
+ const names=[...new Set(records.map(r=>r.exercise))];
+ if(!records.length){
+  $("gymProgressContent").innerHTML="<p>Aún no tienes registros. Guarda tus primeros entrenamientos para ver tu evolución.</p>";
+  return;
+ }
+ $("gymProgressContent").innerHTML=`
+ <h4>🏆 Tus mejores pesos</h4>
+ ${names.map(name=>{
+  let best=Math.max(...records.filter(r=>r.exercise===name).map(r=>r.weight));
+  return `<div class="record"><b>${esc(name)}</b><strong>${best} kg</strong></div>`;
+ }).join("")}
+ <h4>📋 Historial de entrenamientos</h4>
+ ${[...records].sort((a,b)=>b.timestamp-a.timestamp).map(r=>`
+ <div class="record"><b>${esc(r.exercise)}</b>
+ <small>${esc(r.date)} · ${r.weight} kg × ${r.reps} reps</small></div>
+ `).join("")}`;
+}
+function renderGymBody(){
+ let body=JSON.parse(localStorage.getItem("gymBody")||"[]");
+ let last=body[body.length-1]||{};
+ $("gymBodyContent").innerHTML=`
+ <p class="gym-muted">Registra tus medidas para seguir tu evolución.</p>
+ <label>Fecha</label>
+ <input id="bodyDate" type="date" value="${new Date().toISOString().slice(0,10)}">
+ <label>Peso (kg)</label>
+ <input id="bodyWeight" type="number" step="0.1" placeholder="Ej. 60" value="${last.weight||""}">
+ <label>Cintura (cm)</label>
+ <input id="bodyWaist" type="number" step="0.1" placeholder="Medida en cm">
+ <label>Cadera (cm)</label>
+ <input id="bodyHip" type="number" step="0.1" placeholder="Medida en cm">
+ <label>Muslo (cm)</label>
+ <input id="bodyLeg" type="number" step="0.1" placeholder="Medida en cm">
+ <label>Brazo (cm)</label>
+ <input id="bodyArm" type="number" step="0.1" placeholder="Medida en cm">
+ <button class="primary" onclick="saveGymBody()">Guardar medidas</button>
+ <h4>📊 Registros anteriores</h4>
+ ${body.slice().reverse().map(x=>`
+ <div class="record"><b>${esc(x.date)}</b>
+ <small>Peso: ${x.weight||"-"} kg · Cintura: ${x.waist||"-"} cm · Cadera: ${x.hip||"-"} cm · Muslo: ${x.leg||"-"} cm · Brazo: ${x.arm||"-"} cm</small></div>
+ `).join("")||"<p>Aún no hay medidas guardadas.</p>"}`;
+}
+function saveGymBody(){
+ let body=JSON.parse(localStorage.getItem("gymBody")||"[]");
+ body.push({
+ date:$("bodyDate").value,
+ weight:$("bodyWeight").value,
+ waist:$("bodyWaist").value,
+ hip:$("bodyHip").value,
+ leg:$("bodyLeg").value,
+ arm:$("bodyArm").value
+ });
+ localStorage.setItem("gymBody",JSON.stringify(body));
+ renderGymBody();
+ toast("Medidas guardadas.");
+}
+function renderGymProfile(){
+ let p=JSON.parse(localStorage.getItem("gymProfile")||"{}");
+ $("gymProfileContent").innerHTML=`
+ <label>Nombre</label>
+ <input id="profileName" placeholder="Tu nombre" value="${esc(p.name||"")}">
+ <label>Edad</label>
+ <input id="profileAge" type="number" placeholder="Edad" value="${p.age||""}">
+ <label>Altura (cm)</label>
+ <input id="profileHeight" type="number" placeholder="Altura" value="${p.height||""}">
+ <label>Objetivo principal</label>
+ <select id="profileGoal">
+ <option value="Definición">Definición</option>
+ <option value="Volumen">Volumen</option>
+ <option value="Mantenimiento">Mantenimiento</option>
+ <option value="Fuerza">Ganar fuerza</option>
+ </select>
+ <button class="primary" onclick="saveGymProfile()">Guardar perfil</button>`;
+ $("profileGoal").value=p.goal||"Definición";
+}
+function saveGymProfile(){
+ let p={
+ name:$("profileName").value,
+ age:$("profileAge").value,
+ height:$("profileHeight").value,
+ goal:$("profileGoal").value
+ };
+ localStorage.setItem("gymProfile",JSON.stringify(p));
+ toast("Perfil guardado.");
+}
 </script>
 </body>
 </html>

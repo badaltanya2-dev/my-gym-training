@@ -133,7 +133,8 @@ margin-top:6px;
 <button onclick="showGymSection('progreso',this)">📈 Progreso</button>
 <button onclick="showGymSection('cuerpo',this)">📏 Mi cuerpo</button>
 <button onclick="showGymSection('perfil',this)">👤 Perfil</button>
-</nav>
+<button onclick="showGymSection('nutricion',this)">🍽️ Nutrición</button>
+ </nav>
 <div id="gym-inicio" class="gym-section">
 <h3>🏋️ Tu entrenamiento</h3>
 <p>Bienvenida a MY GYM</p>
@@ -159,7 +160,10 @@ margin-top:6px;
 <h3>👤 Mi perfil</h3>
 <div id="gymProfileContent"></div>
 </div>
-
+<div id="gym-nutricion" class="gym-section" hidden>
+<h3>🍽️ Mi nutrición</h3>
+<div id="nutritionContent"></div>
+</div>
 <div id="gym-rutinas" class="gym-section" hidden>
 <div class="datebar"><span id="today"></span><span>MI ENTRENAMIENTO</span></div>
 <nav class="days" id="days"></nav>
@@ -314,7 +318,7 @@ document.addEventListener("pointercancel",finishDrag);
 render();
 updateGymDashboard();
  function showGymSection(section,button){
- document.querySelectorAll("#gym-inicio,#gym-rutinas,#gym-progreso,#gym-cuerpo,#gym-perfil").forEach(el=>{
+ document.querySelectorAll("#gym-inicio,#gym-rutinas,#gym-progreso,#gym-cuerpo,#gym-perfil,#gym-nutricion").forEach(el=>{
   el.hidden=el.id!=="gym-"+section;
  });
  document.querySelectorAll("#gymMenu button").forEach(b=>b.classList.remove("active"));
@@ -324,6 +328,7 @@ updateGymDashboard();
  if(section==="cuerpo")renderGymBody();
  if(section==="perfil")renderGymProfile();
 }
+ if(section==="nutricion")renderNutrition();
 function updateGymDashboard(){
  const today=dateNow();
  $("dashExercises").textContent=exercises[selected].length;
@@ -487,6 +492,208 @@ function saveGymProfile(){
  };
  localStorage.setItem("gymProfile",JSON.stringify(p));
  toast("Perfil guardado.");
+}
+// ===== MY GYM · MÓDULO DE NUTRICIÓN =====
+
+const nutritionFoods = [
+ {id:"rice_raw",name:"Arroz blanco crudo",kcal:360,p:7,c:80,f:0.7},
+ {id:"rice_cooked",name:"Arroz blanco cocido",kcal:130,p:2.7,c:28.2,f:0.3},
+ {id:"pasta_raw",name:"Pasta cruda",kcal:371,p:13,c:75,f:1.5},
+ {id:"pasta_cooked",name:"Pasta cocida",kcal:158,p:5.8,c:30.9,f:0.9},
+ {id:"chicken_raw",name:"Pechuga de pollo cruda",kcal:120,p:22.5,c:0,f:2.6},
+ {id:"chicken_cooked",name:"Pechuga de pollo cocinada",kcal:165,p:31,c:0,f:3.6},
+ {id:"potato_raw",name:"Patata cruda",kcal:77,p:2,c:17,f:0.1},
+ {id:"potato_cooked",name:"Patata cocida",kcal:87,p:1.9,c:20.1,f:0.1},
+ {id:"oats",name:"Avena",kcal:389,p:16.9,c:66.3,f:6.9},
+ {id:"egg",name:"Huevo entero",kcal:143,p:12.6,c:0.7,f:9.5},
+ {id:"bread",name:"Pan",kcal:265,p:9,c:49,f:3.2},
+ {id:"tuna",name:"Atún al natural escurrido",kcal:116,p:25.5,c:0,f:0.8},
+ {id:"yogurt",name:"Yogur natural",kcal:61,p:3.5,c:4.7,f:3.3},
+ {id:"greek0",name:"Yogur griego 0%",kcal:59,p:10.3,c:3.6,f:0.4},
+ {id:"banana",name:"Plátano",kcal:89,p:1.1,c:22.8,f:0.3},
+ {id:"apple",name:"Manzana",kcal:52,p:0.3,c:13.8,f:0.2},
+ {id:"avocado",name:"Aguacate",kcal:160,p:2,c:8.5,f:14.7},
+ {id:"oil",name:"Aceite de oliva",kcal:884,p:0,c:0,f:100},
+ {id:"salmon",name:"Salmón crudo",kcal:208,p:20.4,c:0,f:13.4},
+ {id:"broccoli",name:"Brócoli crudo",kcal:34,p:2.8,c:6.6,f:0.4}
+];
+ // ===== DATOS Y GUARDADO DE NUTRICIÓN =====
+
+function nutritionDate(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function getNutritionDays(){
+ return JSON.parse(localStorage.getItem("gymNutritionDaysV1")||"{}");
+}
+
+function getNutritionDay(date){
+ const days=getNutritionDays();
+ return days[date]||{
+  targets:{kcal:0,p:0,c:0,f:0},
+  items:[]
+ };
+}
+
+function saveNutritionDay(date,data){
+ const days=getNutritionDays();
+ days[date]=data;
+ localStorage.setItem("gymNutritionDaysV1",JSON.stringify(days));
+}
+
+let nutritionSelectedDate=nutritionDate();
+
+function nutritionTotals(items){
+ return items.reduce((total,item)=>{
+  const food=nutritionFoods.find(f=>f.id===item.foodId);
+  if(!food)return total;
+  const factor=Number(item.grams)/100;
+  total.kcal+=food.kcal*factor;
+  total.p+=food.p*factor;
+  total.c+=food.c*factor;
+  total.f+=food.f*factor;
+  return total;
+ },{kcal:0,p:0,c:0,f:0});
+}
+
+function nutritionNumber(value){
+ return Number(value||0).toFixed(1);
+}
+ // ===== PANTALLA PRINCIPAL DE NUTRICIÓN =====
+
+const nutritionMeals=[
+ "Desayuno",
+ "Media mañana",
+ "Comida",
+ "Merienda",
+ "Cena"
+];
+
+function renderNutrition(){
+ const date=nutritionSelectedDate;
+ const data=getNutritionDay(date);
+ const totals=nutritionTotals(data.items);
+ const targets=data.targets;
+
+ $("nutritionContent").innerHTML=`
+ <div class="panel" style="padding:14px;margin-bottom:15px">
+  <label>📅 Fecha del registro</label>
+  <input type="date" id="nutritionDate" value="${date}"
+   style="width:100%;padding:11px;margin-top:6px"
+   onchange="changeNutritionDate(this.value)">
+ </div>
+
+ <div class="panel" style="padding:14px;margin-bottom:15px">
+  <h3>🎯 Mis objetivos diarios</h3>
+  <p class="gym-muted">Puedes cambiar estos valores cuando quieras.</p>
+  <div class="gym-stat">
+   <div>Calorías<input id="targetKcal" type="number" value="${targets.kcal||""}" placeholder="kcal"></div>
+   <div>Proteínas (g)<input id="targetP" type="number" value="${targets.p||""}" placeholder="gramos"></div>
+   <div>Carbohidratos (g)<input id="targetC" type="number" value="${targets.c||""}" placeholder="gramos"></div>
+   <div>Grasas (g)<input id="targetF" type="number" value="${targets.f||""}" placeholder="gramos"></div>
+  </div>
+  <button class="primary" style="margin-top:12px" onclick="saveNutritionTargets()">Guardar objetivos</button>
+ </div>
+
+ <div class="panel" style="padding:14px;margin-bottom:15px">
+  <h3>📊 Mi resumen del día</h3>
+  ${nutritionProgress("Calorías",totals.kcal,targets.kcal,"kcal")}
+  ${nutritionProgress("Proteínas",totals.p,targets.p,"g")}
+  ${nutritionProgress("Carbohidratos",totals.c,targets.c,"g")}
+  ${nutritionProgress("Grasas",totals.f,targets.f,"g")}
+ </div>
+
+ <div class="panel" style="padding:14px;margin-bottom:15px">
+  <h3>＋ Añadir alimento</h3>
+  <label>Alimento</label>
+  <select id="nutritionFood" style="width:100%;padding:11px">
+   ${nutritionFoods.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")}
+  </select>
+  <label>Cantidad en gramos</label>
+  <input id="nutritionGrams" type="number" min="1" placeholder="Ej. 100" style="width:100%;padding:11px">
+  <label>Comida</label>
+  <select id="nutritionMeal" style="width:100%;padding:11px">
+   ${nutritionMeals.map(m=>`<option value="${m}">${m}</option>`).join("")}
+  </select>
+  <button class="primary" style="width:100%;margin-top:13px" onclick="addNutritionFood()">Añadir al menú</button>
+ </div>
+
+ <h3>🍽️ Mi menú del día</h3>
+ ${nutritionMeals.map(meal=>{
+  const items=data.items.filter(x=>x.meal===meal);
+  return `
+   <div class="panel" style="padding:14px;margin:10px 0">
+    <h3>${meal}</h3>
+    ${items.length?items.map(item=>{
+     const food=nutritionFoods.find(f=>f.id===item.foodId);
+     if(!food)return "";
+     const factor=Number(item.grams)/100;
+     return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #393443">
+      <div>
+       <strong>${esc(food.name)}</strong>
+       <div class="gym-muted">${item.grams} g · ${nutritionNumber(food.kcal*factor)} kcal</div>
+      </div>
+      <button class="danger" onclick="deleteNutritionFood('${item.id}')">×</button>
+     </div>`;
+    }).join(""):`<p class="gym-muted">Todavía no has añadido alimentos.</p>`}
+   </div>`;
+ }).join("")}
+ `;
+}
+
+function nutritionProgress(name,consumed,target,unit){
+ const remaining=Number(target||0)-consumed;
+ return `
+ <div style="margin:14px 0">
+  <div style="display:flex;justify-content:space-between;gap:8px">
+   <strong>${name}</strong>
+   <span>${nutritionNumber(consumed)} / ${target||"—"} ${unit}</span>
+  </div>
+  <div style="background:#393443;border-radius:20px;height:9px;margin:7px 0;overflow:hidden">
+   <div style="height:100%;width:${target>0?Math.min(100,consumed/target*100):0}%;background:var(--accent);border-radius:20px"></div>
+  </div>
+  <small class="gym-muted">${target>0?(remaining>=0?"Te quedan ":"Te has pasado ")+nutritionNumber(Math.abs(remaining))+" "+unit:"Configura tu objetivo"}</small>
+ </div>`;
+}
+
+function changeNutritionDate(value){
+ if(!value)return;
+ nutritionSelectedDate=value;
+ renderNutrition();
+}
+
+function saveNutritionTargets(){
+ const data=getNutritionDay(nutritionSelectedDate);
+ data.targets={
+  kcal:Number($("targetKcal").value)||0,
+  p:Number($("targetP").value)||0,
+  c:Number($("targetC").value)||0,
+  f:Number($("targetF").value)||0
+ };
+ saveNutritionDay(nutritionSelectedDate,data);
+ renderNutrition();
+ toast("Objetivos guardados.");
+}
+
+function addNutritionFood(){
+ const foodId=$("nutritionFood").value;
+ const grams=Number($("nutritionGrams").value);
+ const meal=$("nutritionMeal").value;
+ if(!grams||grams<=0)return toast("Introduce una cantidad válida.");
+ const data=getNutritionDay(nutritionSelectedDate);
+ data.items.push({id:uid(),foodId,grams,meal});
+ saveNutritionDay(nutritionSelectedDate,data);
+ renderNutrition();
+ toast("Alimento añadido al menú.");
+}
+
+function deleteNutritionFood(id){
+ const data=getNutritionDay(nutritionSelectedDate);
+ data.items=data.items.filter(item=>item.id!==id);
+ saveNutritionDay(nutritionSelectedDate,data);
+ renderNutrition();
+ toast("Alimento eliminado.");
 }
 </script>
 </body>

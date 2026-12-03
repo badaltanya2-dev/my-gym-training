@@ -595,6 +595,23 @@ function nutritionTotals(items){
 function nutritionNumber(value){
  return Number(value||0).toFixed(1);
 }
+ function previewNutritionFood(){
+ const foodId=$("nutritionFood").value;
+ const grams=Number($("nutritionGrams").value)||0;
+ const foods=[...nutritionFoods,...getCustomNutritionFoods()];
+ const food=foods.find(f=>f.id===foodId);
+ const box=$("nutritionFoodPreview");
+
+ if(!food||!box)return;
+
+ const factor=grams/100;
+ box.innerHTML=`
+  <div class="stat"><strong>${nutritionNumber(food.kcal*factor)}</strong><span>Calorías</span></div>
+  <div class="stat"><strong>${nutritionNumber(food.p*factor)} g</strong><span>Proteínas</span></div>
+  <div class="stat"><strong>${nutritionNumber(food.c*factor)} g</strong><span>Carbohidratos</span></div>
+  <div class="stat"><strong>${nutritionNumber(food.f*factor)} g</strong><span>Grasas</span></div>
+ `;
+}
  // ===== PANTALLA PRINCIPAL DE NUTRICIÓN =====
 
 const nutritionMeals=[
@@ -643,11 +660,17 @@ function renderNutrition(){
   <h3>＋ Añadir alimento</h3>
   <button onclick="addCustomNutritionFood()" style="width:100%;margin-bottom:12px">＋ Crear alimento personalizado</button>
   <label>Alimento</label>
-  <select id="nutritionFood" style="width:100%;padding:11px">
+  <select id="nutritionFood" style="width:100%;padding:11px" onchange="previewNutritionFood()">
   ${[...nutritionFoods,...getCustomNutritionFoods()].map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")}
   </select>
   <label>Cantidad en gramos</label>
-  <input id="nutritionGrams" type="number" min="1" placeholder="Ej. 100" style="width:100%;padding:11px">
+  <input id="nutritionGrams" type="number" min="1" placeholder="Ej. 100" style="width:100%;padding:11px" oninput="previewNutritionFood()">
+  <div id="nutritionFoodPreview" class="summary" style="margin-top:12px">
+ <div class="stat"><strong>0</strong><span>Calorías</span></div>
+ <div class="stat"><strong>0 g</strong><span>Proteínas</span></div>
+ <div class="stat"><strong>0 g</strong><span>Carbohidratos</span></div>
+ <div class="stat"><strong>0 g</strong><span>Grasas</span></div>
+</div>
   <label>Comida</label>
   <select id="nutritionMeal" style="width:100%;padding:11px">
    ${nutritionMeals.map(m=>`<option value="${m}">${m}</option>`).join("")}

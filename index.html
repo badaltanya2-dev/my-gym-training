@@ -517,6 +517,39 @@ const nutritionFoods = [
  {id:"salmon",name:"Salmón crudo",kcal:208,p:20.4,c:0,f:13.4},
  {id:"broccoli",name:"Brócoli crudo",kcal:34,p:2.8,c:6.6,f:0.4}
 ];
+ function getCustomNutritionFoods(){
+ return JSON.parse(localStorage.getItem("gymCustomFoodsV1")||"[]");
+}
+
+function saveCustomNutritionFoods(foods){
+ localStorage.setItem("gymCustomFoodsV1",JSON.stringify(foods));
+}
+
+function addCustomNutritionFood(){
+ const name=prompt("Nombre del alimento:");
+ if(!name||!name.trim())return;
+
+ const kcal=Number(prompt("Calorías por 100 g:"));
+ const p=Number(prompt("Proteínas por 100 g:"));
+ const c=Number(prompt("Carbohidratos por 100 g:"));
+ const f=Number(prompt("Grasas por 100 g:"));
+
+ if([kcal,p,c,f].some(v=>!Number.isFinite(v)||v<0)){
+  alert("Introduce valores válidos.");
+  return;
+ }
+
+ const foods=getCustomNutritionFoods();
+ foods.push({
+  id:"custom_"+Date.now(),
+  name:name.trim(),
+  kcal,p,c,f
+ });
+
+ saveCustomNutritionFoods(foods);
+ renderNutrition();
+ alert("Alimento guardado correctamente.");
+}
  // ===== DATOS Y GUARDADO DE NUTRICIÓN =====
 
 function nutritionDate(){
@@ -545,8 +578,10 @@ function saveNutritionDay(date,data){
 let nutritionSelectedDate=nutritionDate();
 
 function nutritionTotals(items){
+ const customFoods=getCustomNutritionFoods();
  return items.reduce((total,item)=>{
-  const food=nutritionFoods.find(f=>f.id===item.foodId);
+  const food=nutritionFoods.find(f=>f.id===item.foodId)
+   ||customFoods.find(f=>f.id===item.foodId);
   if(!food)return total;
   const factor=Number(item.grams)/100;
   total.kcal+=food.kcal*factor;
@@ -608,7 +643,7 @@ function renderNutrition(){
   <h3>＋ Añadir alimento</h3>
   <label>Alimento</label>
   <select id="nutritionFood" style="width:100%;padding:11px">
-   ${nutritionFoods.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")}
+  ${[...nutritionFoods,...getCustomNutritionFoods()].map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("")}
   </select>
   <label>Cantidad en gramos</label>
   <input id="nutritionGrams" type="number" min="1" placeholder="Ej. 100" style="width:100%;padding:11px">

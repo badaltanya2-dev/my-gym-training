@@ -327,9 +327,9 @@ updateGymDashboard();
  if(section==="progreso")renderGymProgress();
  if(section==="cuerpo")renderGymBody();
  if(section==="perfil")renderGymProfile();
-}
  if(section==="nutricion")renderNutrition();
-function updateGymDashboard(){
+}
+  function updateGymDashboard(){
  const today=dateNow();
  $("dashExercises").textContent=exercises[selected].length;
  $("dashSets").textContent=records.filter(r=>r.date===today).length;
